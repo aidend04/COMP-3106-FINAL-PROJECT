@@ -25,10 +25,15 @@ def wind_chill(temp_c, wind_kmh):
 
 def _fetch(url, params):
     """GET url with the Carleton location and local timezone added, return parsed JSON."""
-    params = {"latitude": CARLETON[0], "longitude": CARLETON[1],
-              "timezone": "America/Toronto", **params}
-    with urllib.request.urlopen(url + "?" + urllib.parse.urlencode(params),
-                                timeout=10) as response:
+    params = {
+        "latitude": CARLETON[0],
+        "longitude": CARLETON[1],
+        "timezone": "America/Toronto",
+        **params,
+    }
+    with urllib.request.urlopen(
+        url + "?" + urllib.parse.urlencode(params), timeout=10
+    ) as response:
         return json.load(response)
 
 
@@ -51,11 +56,16 @@ def current_weather():
       - "wind_speed": float, km/h
       - "precipitation": float, mm/h (the last 15 minutes' total, times 4)
     """
-    current = _fetch("https://api.open-meteo.com/v1/forecast", {"current": FIELDS})["current"]
+    current = _fetch("https://api.open-meteo.com/v1/forecast", {"current": FIELDS})[
+        "current"
+    ]
     # "current" values cover a 15-minute interval, so scale precipitation to mm/h
     # to match the hourly archive data and the fuzzy sets.
-    return _weather_dict(current["temperature_2m"], current["wind_speed_10m"],
-                         current["precipitation"] * 4)
+    return _weather_dict(
+        current["temperature_2m"],
+        current["wind_speed_10m"],
+        current["precipitation"] * 4,
+    )
 
 
 def historical_weather(date, hour):
@@ -67,8 +77,10 @@ def historical_weather(date, hour):
     Raises ValueError if the archive has no data for that hour yet.
     """
     try:
-        hourly = _fetch("https://archive-api.open-meteo.com/v1/archive",
-                        {"start_date": date, "end_date": date, "hourly": FIELDS})["hourly"]
+        hourly = _fetch(
+            "https://archive-api.open-meteo.com/v1/archive",
+            {"start_date": date, "end_date": date, "hourly": FIELDS},
+        )["hourly"]
     except urllib.error.HTTPError as e:
         # The archive answers 400 for future dates and badly formatted ones.
         raise ValueError(f"No archived weather for {date}: {e}") from e
