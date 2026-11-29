@@ -11,7 +11,11 @@ def straight_line(G, goal):
     from node to goal (distance_m). It never overestimates, because every edge
     weight is length * penalty with penalty >= 1.
     """
-    raise NotImplementedError
+    # Keep the same graph and destination for every estimate.
+    def distance_to_goal(node):
+        return distance_m(G, node, goal)
+
+    return distance_to_goal
 
 
 def a_star(G, start, goal, weight, heuristic=None):
