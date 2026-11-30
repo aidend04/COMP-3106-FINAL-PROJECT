@@ -118,10 +118,16 @@ def a_star(G, start, goal, weight, heuristic=None):
 
 def dijkstra(G, start, goal, weight):
     """Dijkstra's algorithm: A* with a heuristic of 0.
+       We use Dijkstra to compare route costs and nodes expanded with A* for testing.
+       Setting the heuristic to zero makes it choose using only the cost so far.
 
     Returns the same (path, cost, nodes_expanded) tuple as a_star.
     """
-    raise NotImplementedError
+    def zero_heuristic(node):
+        return 0.0
+
+    # With h(n) = 0, A* chooses the smallest actual cost g(n).
+    return a_star(G, start, goal, weight, heuristic=zero_heuristic)
 
 
 def summarize(G, path):
