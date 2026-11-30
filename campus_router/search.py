@@ -1,4 +1,3 @@
-import heapq
 import math
 
 from .graph import distance_m
@@ -23,15 +22,98 @@ def a_star(G, start, goal, weight, heuristic=None):
 
     weight(u, v, edge) -> float gives an edge's cost (edge is its attribute
     dict). heuristic(node) -> float defaults to straight_line(G, goal).
+    Edge costs must be finite and nonnegative. The heuristic must be finite,
+    nonnegative, and never overestimate the remaining cost. The graph and
+    cost settings must stay fixed during the search. This function leaves
+    G unchanged.
 
     Returns a tuple (path, cost, nodes_expanded):
       - path: list of node ids from start to goal (inclusive), or None if no
         route exists
       - cost: float, the total weight of path (math.inf if there's no route)
-      - nodes_expanded: int, how many nodes were taken off the frontier
-    If start == goal, returns ([start], 0, ...).
+      - nodes_expanded: int, how many nodes were taken off the frontier,
+        including the goal and any nodes processed again after an improvement
+    If start == goal, returns ([start], 0.0, 1).
+    Raises ValueError if start or goal is not in G.
     """
-    raise NotImplementedError
+    # 1. Setup: check the endpoints and prepare the search.
+    if start not in G:
+        raise ValueError(f"Unknown start node: {start!r}")
+    if goal not in G:
+        raise ValueError(f"Unknown goal node: {goal!r}")
+
+    if start == goal:
+        return [start], 0.0, 1 # one node, no edges, one expansion
+
+    if heuristic is None:
+        heuristic = straight_line(G, goal)
+
+    # Keys: pending node IDs. Values: estimated total costs g(n) + h(n).
+    frontier = {start: heuristic(start)}
+
+    # Keys: discovered node IDs.
+    # Values: cheapest actual costs g(n) from start found so far.
+    best_costs = {start: 0.0}
+
+    # Keys: discovered node IDs other than start.
+    # Values: previous node IDs on their cheapest known routes.
+    previous_nodes = {}
+    nodes_expanded = 0
+
+    while len(frontier) > 0:
+        # 2. Choose the next node: find the smallest estimated total cost.
+        current_node = None
+        lowest_estimated_cost = math.inf
+        for frontier_node in frontier:
+            estimated_total_cost = frontier[frontier_node]
+            if (
+                current_node is None
+                or estimated_total_cost < lowest_estimated_cost
+            ):
+                current_node = frontier_node
+                lowest_estimated_cost = estimated_total_cost
+
+        del frontier[current_node]
+        nodes_expanded += 1
+
+        # 3. Check the goal: return the route if we have reached it.
+        if current_node == goal:
+            # Follow parent links backwards, then reverse the route.
+            path = [goal]
+            path_node = goal
+            while path_node != start:
+                path_node = previous_nodes[path_node]
+                path.append(path_node)
+            path.reverse()
+
+            total_cost = best_costs[goal]
+            return path, total_cost, nodes_expanded
+
+        # 4. Examine neighbours and calculate the cost through this node.
+        current_cost = best_costs[current_node]
+        for neighbour_node in G.neighbors(current_node):
+            edge_attributes = G[current_node][neighbour_node]
+            edge_cost = weight(current_node, neighbour_node, edge_attributes)
+            cost_through_current_node = current_cost + edge_cost
+
+            # 5. Update better routes, including the first route to a node.
+            # A discovered node's cheapest route may not be known yet.
+            # Replace its stored route only when this one is cheaper.
+            if (
+                neighbour_node not in best_costs
+                or cost_through_current_node < best_costs[neighbour_node]
+            ):
+                best_costs[neighbour_node] = cost_through_current_node
+                previous_nodes[neighbour_node] = current_node
+                remaining_estimate = heuristic(neighbour_node)
+                estimated_total_cost = (
+                    cost_through_current_node + remaining_estimate
+                )
+
+                # Reinsert improved nodes even if they were processed before.
+                frontier[neighbour_node] = estimated_total_cost
+
+    return None, math.inf, nodes_expanded
 
 
 def dijkstra(G, start, goal, weight):
