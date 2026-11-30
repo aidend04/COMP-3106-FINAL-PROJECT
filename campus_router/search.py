@@ -113,7 +113,7 @@ def a_star(G, start, goal, weight, heuristic=None):
                 # Reinsert improved nodes even if they were processed before.
                 frontier[neighbour_node] = estimated_total_cost
 
-    return None, math.inf, nodes_expanded
+    return None, math.inf, nodes_expanded # No route exists
 
 
 def dijkstra(G, start, goal, weight):
@@ -139,5 +139,33 @@ def summarize(G, path):
       - "stairs": int, number of staircases; a run of consecutive stair edges
         counts as one
     A path of one node gives all zeros.
+    Assumes path is a valid route. The caller handles path=None.
     """
-    raise NotImplementedError
+    # 1. Start with zero totals and no previous stair edge.
+    total_distance = 0.0
+    outdoor_distance = 0.0
+    staircase_count = 0
+    previous_edge_had_stairs = False
+
+    # 2. Read each connection along the route.
+    for path_index in range(len(path) - 1):
+        current_node = path[path_index]
+        next_node = path[path_index + 1]
+        edge_attributes = G[current_node][next_node]
+        edge_length = edge_attributes["length"]
+
+        total_distance += edge_length
+        if edge_attributes["type"] == "outdoor":
+            outdoor_distance += edge_length
+
+        # 3. Count stairs only when a new run begins.
+        current_edge_has_stairs = edge_attributes["stairs"] > 0
+        if current_edge_has_stairs and not previous_edge_had_stairs:
+            staircase_count += 1
+        previous_edge_had_stairs = current_edge_has_stairs
+
+    return {
+        "distance_m": total_distance,
+        "outdoor_m": outdoor_distance,
+        "stairs": staircase_count,
+    }
