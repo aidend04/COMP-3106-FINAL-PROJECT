@@ -17,6 +17,10 @@ Citation:
 > Anthropic. (2026). *Claude* (Opus 5.5) [Large language model], used through Claude Code.
 > https://www.anthropic.com/claude
 
+Yordan also used ChatGPT (OpenAI) for planning, explanations, and review of `search.py`.
+
+> OpenAI. (2026). *ChatGPT* [Large language model]. https://chatgpt.com/
+
 ## What AI produced
 
 ### 1. Planning and design advice
@@ -54,11 +58,12 @@ route lengths, and overlaid it on the map to check it visually.
 | File | Written by AI | Written by the team |
 |---|---|---|
 | `tools/make_graph.py` | all of it (click-to-edit tool for `campus.json`) | - |
-| `campus_router/graph.py`, `search.py`, `fuzzy.py`, `weather.py`, `route_map.py`, `main.py` | imports and function names/parameters only (every function body was `raise NotImplementedError`) | all function bodies |
+| `campus_router/graph.py`, `fuzzy.py`, `weather.py`, `route_map.py`, `main.py` | imports and function names/parameters only (every function body was `raise NotImplementedError`) | all function bodies |
+| `campus_router/search.py` | function skeletons and drafts of all four functions | reviewed, revised at each stage |
 | `tests/test_search.py` | test names only | all test bodies |
 | `requirements.txt`, `pyproject.toml`, `.flake8`, `.gitignore` | all of it | - |
 
-A* search, Dijkstra, the Mamdani fuzzy system, the Open-Meteo client, route drawing,
+The Mamdani fuzzy system, the Open-Meteo client, route drawing,
 written directions and all tests are written by the team. Later AI help with `fuzzy.py` and
 `weather.py` (bug fixes, comments, tuning) is listed under Team additions.
 
@@ -83,6 +88,7 @@ Record any further AI use here (date, what it was used for, what was kept).
 
 | Date | Who | What AI was used for | What we kept or changed |
 |---|---|---|---|
+| 2026-11-29 | Yordan | Worked with an AI coding agent on `search.py` in small stages. Helped with drafting the functions. Helped with codebase explanation, contracts and review it. | Reviewed, revised after each stage. |
 | 2026-11-20 to 2026-11-24 | Aiden | **Planning:** splitting the remaining work between the three of us, a timeline, and explaining what each file does and how the Mamdani steps fit together (including defuzzification, checked against the L12 notes). | Used the split and timeline as a guide. |
 | 2026-11-22 to 2026-11-24 | Aiden | **Finding and fixing bugs** in our `weather.py` and `fuzzy.py` code. `weather.py`: wrong Open-Meteo parameter (`current_weather` instead of `current`), wrong response keys, an undefined variable, precipitation units (the live value covers 15 min, the archive's covers 1 h). AI also moved the shared request code into two helpers (`_fetch`, `_weather_dict`) and turned HTTP errors into `ValueError`. `fuzzy.py` `penalty()`: wrong term names when fuzzifying, missing edge/stairs memberships, sampling `y` over integers instead of 1.00–3.00, indexing generators, and an empty `max()`. | Kept the fixes. Checked them against the live API and the expected values. |
 | 2026-11-22 to 2026-11-24 | Aiden | **Comments:** step-by-step TODO comments in `fuzzy.py` and `weather.py` to guide writing the functions, later replaced with explanatory comments in the finished code. | Kept the comments. |
