@@ -16,7 +16,7 @@ python -m pytest
 python main.py --list
 ```
 
-## Layout (functions to write: each raises NotImplementedError for now)
+## Layout
 
 ```
 data/
@@ -41,9 +41,10 @@ What the functions agree on, so they fit together:
 | `graph.load_graph(path)` | `nx.Graph`. `G.graph["image"]` (path to campus_map.png), `G.graph["metres_per_pixel"]`; nodes have `name, x, y`; edges have `type, tunnel, stairs, length` (metres) |
 | `graph.distance_m(G, u, v)` | straight-line metres between two nodes: pixel distance x `metres_per_pixel` |
 | `graph.without_stairs(G)` | a copy of `G` with every edge with `stairs > 0` removed |
-| `search.a_star(G, start, goal, weight)` | `(path, cost, nodes_expanded)`, path `None` if there's no route. `weight(u, v, edge)` gives an edge's cost |
-| `search.dijkstra(G, start, goal, weight)` | same, with heuristic 0 |
-| `search.summarize(G, path)` | `{"distance_m", "outdoor_m", "stairs"}`. Count each run of consecutive stair edges as one staircase |
+| `search.straight_line(G, goal)` | a function that takes a node and returns its straight-line distance to the goal in metres |
+| `search.a_star(G, start, goal, weight, heuristic=None)` | `(path, cost, nodes_expanded)`: route, total weighted cost, and number of nodes processed. `weight(u, v, edge)` gives a connection's cost. No route returns `None` for the path and `math.inf` for the cost |
+| `search.dijkstra(G, start, goal, weight)` | the same three outputs as A*. Uses a zero estimate to compare route costs and nodes processed |
+| `search.summarize(G, path)` | a dictionary with `distance_m` (total distance in metres), `outdoor_m` (outdoor distance in metres), and `stairs` (staircase count). Consecutive stair segments count as one staircase |
 | `fuzzy.penalty(edge, weather, prefs)` | multiplier >= 1. Edge weight = `length * penalty` |
 | `weather.current_weather()` / `historical_weather(date, hour)` | `{"temperature", "wind_chill", "wind_speed", "precipitation"}` |
 | `route_map.draw_route(G, path, out_file)` | shows the route over the map; saves it if `out_file` is given |
@@ -91,8 +92,8 @@ The first group uses a tiny made-up graph, so the right answer is known by hand.
    outdoor distance), and `stair_avoidance` 0 vs 10 (compare staircases).
 3. **Accessible mode:** every pair with `--no-stairs`: zero staircases, and the extra
    distance it costs.
-4. **A* vs Dijkstra:** same weighted cost on every case. Report nodes expanded to show A*
-   searches less.
+4. **A* vs Dijkstra:** same weighted cost on every case. Compare how many nodes each
+   search processes.
 5. **By eye:** look at the route images against the campus/tunnel maps, and check the
    written directions describe the route that was drawn.
 
