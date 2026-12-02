@@ -8,31 +8,42 @@ from campus_router.route_map import draw_route
 from campus_router.search import a_star, dijkstra, summarize
 
 
-def edge_type(edge): 
+def find_edge_type(edge): 
     if edge["stairs"]>0:
-        return "stairs"
+        return "outdoor stairs" if edge["type"] == "outdoor" else "stairs"
     elif edge["type"] == "outdoor":
         return "outdoor"
     else:
-        return edge['tunnel']
+        return edge['tunnel'] or "unnamed"
 
 #makes the sentence given some keywords and length of point     
 def sentence(G, edge_type,start,end,length,next_type=None):
-    if edge_type == "stairs":
+    if edge_type in ("stairs", "outdoor stairs"):
         text = "take the stairs"
         
     elif edge_type == "outdoor":
         text = "walk outside"
+    elif edge_type == "unnamed":
+        
+        text = "take the tunnel"
     else:
         text = f"take tunnel {edge_type}"
     
-    
-    if not end.startswith("J"):                 
+    in_tunnel = edge_type not in ("outdoor", "stairs", "outdoor stairs")
+
+        
+    if not end.startswith("J"):
         goal = f"to {G.nodes[end]['name']}"
-    elif next_type == "stairs":
+    elif next_type in ("stairs", "outdoor stairs"):
         goal = "until you reach the stairs"
-    elif next_type == "outdoor":
+    elif next_type == "outdoor" and in_tunnel:
         goal = "until you exit the tunnel"
+    elif edge_type in ("stairs", "outdoor stairs"):
+        goal = "to the end of the stairs"
+    elif next_type == "unnamed":
+        goal = "until you reach the next tunnel"
+    elif next_type == "outdoor":
+        goal = "until you reach the outdoor path"
     elif next_type is not None:
         goal = f"until you reach tunnel {next_type}"
     else:
@@ -58,14 +69,14 @@ def directions(G, path):
     
     for u, v in zip(path, path[1:]):
         
-        edge_val = edge_type(G[u][v])
+        edge_type = find_edge_type(G[u][v])
         
         # the type changed so close the old step then add this edge's length.
-        if step_type is not None and edge_val != step_type:
-            steps.append(sentence(G,step_type,step_start,u,step_length,edge_val)) 
+        if step_type is not None and edge_type != step_type:
+            steps.append(sentence(G,step_type,step_start,u,step_length,edge_type)) 
             step_start = u
             step_length = 0
-        step_type = edge_val
+        step_type = edge_type
         step_length += G[u][v]["length"]
         
         # arriving at a building closes the step.
@@ -73,6 +84,7 @@ def directions(G, path):
             steps.append(sentence(G,step_type,step_start,v,step_length))
             step_start = v
             step_type = None
+            step_length = 0
             
     
     if step_type is not None:
