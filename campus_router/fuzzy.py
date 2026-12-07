@@ -117,7 +117,7 @@ def triangle(x, a, b, c):
     return (c - x) / (c - b)
 
 
-def penalty(edge, weather, prefs=DEFAULT_PREFS):
+def penalty(edge, weather, prefs=DEFAULT_PREFS, rules=RULES):
     """Mamdani fuzzy penalty for one edge.
 
     edge: the edge's attribute dict ("type", "tunnel", "stairs", "length").
@@ -125,6 +125,8 @@ def penalty(edge, weather, prefs=DEFAULT_PREFS):
         "precipitation").
     prefs: dict with "weather_tolerance", "indoor_preference" and
         "stair_avoidance", each from 0 to 10.
+    rules: list of (conditions, term) rules to apply (default: our RULES).
+        experts.py has other experts' rule lists to compare against ours.
 
     Returns a float multiplier >= 1 (1 = no penalty). The edge's weight is
     edge["length"] * penalty(...).
@@ -150,7 +152,7 @@ def penalty(edge, weather, prefs=DEFAULT_PREFS):
     # 2. Rule strength: AND the conditions with min (Gödel t-norm, L12 slide 36).
     #    Rules with strength 0 don't contribute, so skip them.
     fired = []
-    for conditions, term in RULES:
+    for conditions, term in rules:
         strength = min(memberships[var][value] for var, value in conditions.items())
         if strength > 0:
             fired.append((strength, PENALTY[term]))

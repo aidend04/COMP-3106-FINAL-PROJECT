@@ -11,7 +11,7 @@ explain all of it.
 | Tool | Claude Code (Anthropic), in the VS Code extension |
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Used by | Aiden (GitHub: aidend04) |
-| Dates | 2026-11-08 (two sessions), 2026-11-20 to 2026-11-24 |
+| Dates | 2026-11-08 (two sessions), 2026-11-20 to 2026-12-06 |
 
 Citation:
 > Anthropic. (2026). *Claude* (Opus 5.5) [Large language model], used through Claude Code.
@@ -63,9 +63,9 @@ route lengths, and overlaid it on the map to check it visually.
 | `tests/test_search.py` | test names only | all test bodies |
 | `requirements.txt`, `pyproject.toml`, `.flake8`, `.gitignore` | all of it | - |
 
-The Mamdani fuzzy system, the Open-Meteo client, route drawing,
-written directions and all tests are written by the team. Later AI help with `fuzzy.py` and
-`weather.py` (bug fixes, comments, tuning) is listed under Team additions.
+The Mamdani fuzzy system, the Open-Meteo client, route drawing and all tests are written by
+the team. Later AI help (bug fixes, comments, tuning, the written directions in `main.py`, and
+the `experts.py` rule lists) is listed under Team additions.
 
 ### 4. Documentation and validation plan
 
@@ -94,5 +94,7 @@ Record any further AI use here (date, what it was used for, what was kept).
 | 2026-11-22 to 2026-11-24 | Aiden | **Finding and fixing bugs** in our `weather.py` and `fuzzy.py` code. `weather.py`: wrong Open-Meteo parameter (`current_weather` instead of `current`), wrong response keys, an undefined variable, precipitation units (the live value covers 15 min, the archive's covers 1 h). AI also moved the shared request code into two helpers (`_fetch`, `_weather_dict`) and turned HTTP errors into `ValueError`. `fuzzy.py` `penalty()`: wrong term names when fuzzifying, missing edge/stairs memberships, sampling `y` over integers instead of 1.00–3.00, indexing generators, and an empty `max()`. | Kept the fixes. Checked them against the live API and the expected values. |
 | 2026-11-22 to 2026-11-24 | Aiden | **Comments:** step-by-step TODO comments in `fuzzy.py` and `weather.py` to guide writing the functions, later replaced with explanatory comments in the finished code. | Kept the comments. |
 | 2026-11-24 | Aiden | **Fuzzy sets and rules** in `fuzzy.py` (`WIND_CHILL`, `PRECIPITATION`, `PREFERENCE`, `PENALTY`, the 19 `RULES`): tuned by simulating routes on our campus graph, so that tolerance changes routes gradually and mild days keep the shortest route. | Kept as our rule base. We can explain each choice (see the comments above `RULES`). |
+| 2026-11-26 | Aiden | **`graph.py`:** step-by-step TODO comments to guide writing `distance_m`, `load_graph` and `without_stairs`, with check values from `campus.json`. After we wrote the functions, AI reviewed them and found one bug (`load_graph` didn't convert `path` to a `Path`, so a string path crashed); it also helped add explanatory comments. | Kept the comments and made the fix. Checked node/edge counts, distances, `without_stairs` and the `ValueError` against `campus.json`. |
 |2026-11-30|Berdlens|AI was used for `route_map.py` asked for help with bugs and reviewing code and asked for a code snippet that changes the color of the drawn line|Wrote `draw_route` myself adapted and kept the colored-segment loop and the start/end annotations|
 | 2026-11-30 to 2026-12-01 | Berdlens | `main.py`: help with bugs and review. `directions()` and `sentence()` were written by Claude (including the per-step distances), then tested. | Wrote `main` and the weight function myself; used Claude's `directions()` and `sentence()` with my edits|
+| 2026-12-02 to 2026-12-06 | Aiden | **Experts comparison** worked with AI to come up with a plan for how to address experts but keep things in reasonable scope, it helped me formulate the rules for the experts | Kept the rules
