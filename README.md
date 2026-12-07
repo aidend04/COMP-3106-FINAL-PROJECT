@@ -13,7 +13,38 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 python -m pytest
-python main.py --list
+```
+
+## Usage
+
+```powershell
+python main.py START GOAL [options]
+```
+
+`START` and `GOAL` are building codes (uppercase), listed under "What's in campus.json":
+`AA`, `AP`, `AR`, `AT`, `CB`, `DT`, `HP`, `HS`, `LA`, `ME`, `ML`, `NI`, `NN`, `PA`, `RB`,
+`SA`, `SC`, `TB`. It prints step-by-step directions and the route's totals, then shows the
+route over the campus map (close the window to finish).
+
+| Option | Meaning |
+|---|---|
+| `--date YYYY-MM-DD --hour H` | use past weather at that hour (both needed). Without them, the current weather is used, which needs internet |
+| `--weather-tolerance 0-10` | lower = more bothered by cold and rain (default 5) |
+| `--indoor-preference 0-10` | higher = prefers tunnels (default 5) |
+| `--stair-avoidance 0-10` | higher = avoids stairs more (default 0) |
+| `--accessible` | remove every edge with stairs |
+| `--expert baseline/tolerant/sensitive` | whose fuzzy rules to use (default `baseline`, our rules; see `experts.py`) |
+| `--compare` | also run Dijkstra and print both costs and nodes expanded |
+| `--file route.png` | save the route image instead of showing it |
+
+Examples, using three days whose weather we checked:
+
+```powershell
+python main.py ML HS --date 2025-04-24 --hour 13                         # mild: short outdoor route
+python main.py ML HS --date 2025-02-01 --hour 9 --weather-tolerance 2    # cold: switches to tunnels
+python main.py NI RB --date 2025-09-22 --hour 9 --compare                # rainy, A* vs Dijkstra
+python main.py PA RB --date 2025-04-24 --hour 13 --accessible            # no stairs: goes outside
+python main.py ML HS --date 2025-02-01 --hour 9 --expert tolerant        # same trip, another expert
 ```
 
 ## Layout
@@ -26,12 +57,13 @@ data/
 campus_router/
   graph.py             load campus.json into networkx; accessible mode (remove stairs)
   search.py            A*, Dijkstra, route totals
-  fuzzy.py             Mamdani system: penalty(edge, weather, prefs) >= 1
+  fuzzy.py             Mamdani system: penalty(edge, weather, prefs, rules) >= 1
+  experts.py           two other experts' rule lists (tolerant, sensitive) to compare with ours
   weather.py           Open-Meteo: current and historical weather
   route_map.py         draw the route over campus_map.png (matplotlib)
-main.py                command line that ties it together
-tools/make_graph.py    click on the map to edit campus.json (this one is finished)
-tests/test_search.py   tests to write (see "Testing and validation")
+main.py                command line that ties it together, and written directions
+tools/make_graph.py    click on the map to edit campus.json
+tests/test_search.py   tests (see "Testing and validation")
 ```
 
 What the functions agree on, so they fit together:
@@ -45,19 +77,26 @@ What the functions agree on, so they fit together:
 | `search.a_star(G, start, goal, weight, heuristic=None)` | `(path, cost, nodes_expanded)`: route, total weighted cost, and number of nodes processed. `weight(u, v, edge)` gives a connection's cost. No route returns `None` for the path and `math.inf` for the cost |
 | `search.dijkstra(G, start, goal, weight)` | the same three outputs as A*. Uses a zero estimate to compare route costs and nodes processed |
 | `search.summarize(G, path)` | a dictionary with `distance_m` (total distance in metres), `outdoor_m` (outdoor distance in metres), and `stairs` (staircase count). Consecutive stair segments count as one staircase |
-| `fuzzy.penalty(edge, weather, prefs)` | multiplier >= 1. Edge weight = `length * penalty` |
+| `fuzzy.penalty(edge, weather, prefs, rules=RULES)` | multiplier >= 1. Edge weight = `length * penalty`. `rules` defaults to our `RULES` |
+| `experts.EXPERTS` | `{"baseline": fuzzy.RULES, "tolerant": [...], "sensitive": [...]}`: rule lists to pass as `rules` |
 | `weather.current_weather()` / `historical_weather(date, hour)` | `{"temperature", "wind_chill", "wind_speed", "precipitation"}` |
 | `route_map.draw_route(G, path, out_file)` | shows the route over the map; saves it if `out_file` is given |
 | `main.directions(G, path)` | list of strings, one per step. Merge consecutive edges of the same kind, and start a new step at each building and each run of stairs |
 
-Suggested order, matching the proposal schedule:
+## Experts
 
-| Due | Work |
-|---|---|
-| Nov 15 | `graph.py`, `search.py`, `route_map.py` (`campus.json` is done) |
-| Nov 22 | `weather.py`, `fuzzy.py` |
-| Nov 29 | `main.py` directions + preferences |
-| Dec 5 | 5 start/end pairs x mild/cold/rainy = 15 test cases |
+There is no ground truth for the "right" route, so (following the proposal feedback) we
+compare our rules with two other experts' rules. Both copy our 19 `RULES` and change only the
+outputs of the 12 cold/rain rules, so they disagree with us only about the weather:
+
+| Expert | View | Outdoor/tunnel penalty in the cold, default preferences |
+|---|---|---|
+| `tolerant` | weather barely matters: only the least tolerant users get a small penalty | 1.00 |
+| `baseline` (ours) | the lower the user's tolerance, the bigger the penalty | 1.32 |
+| `sensitive` | bad weather matters for everyone, even at tolerance 10 | 2.50 |
+
+All three agree on mild days. The full table of rule outputs is at the top of
+[campus_router/experts.py](campus_router/experts.py).
 
 ## Testing and validation
 
@@ -90,16 +129,19 @@ The first group uses a tiny made-up graph, so the right answer is known by hand.
    Table columns: total distance, outdoor distance, staircases.
 2. **Preferences:** on the same pairs and weather, `indoor_preference` 0 vs 10 (compare
    outdoor distance), and `stair_avoidance` 0 vs 10 (compare staircases).
-3. **Accessible mode:** every pair with `--no-stairs`: zero staircases, and the extra
+3. **Accessible mode:** every pair with `--accessible`: zero staircases, and the extra
    distance it costs.
-4. **A* vs Dijkstra:** same weighted cost on every case. Compare how many nodes each
-   search processes.
-5. **By eye:** look at the route images against the campus/tunnel maps, and check the
+4. **A* vs Dijkstra:** same weighted cost on every case (`--compare`). Compare how many
+   nodes each search processes.
+5. **Experts:** the 15 weather cases again with `--expert tolerant` and `--expert sensitive`,
+   compared with ours (outdoor distance and whether the route changes).
+6. **By eye:** look at the route images against the campus/tunnel maps, and check the
    written directions describe the route that was drawn.
 
 What we expect: in mild weather routes match the distance-only ones; in cold or rain, users
-who prefer shelter switch to tunnels for small detours (the first three pairs); with
-`--no-stairs`, `PA` -> `RB` goes outside.
+who prefer shelter switch to tunnels for small detours; with `--accessible`, `PA` -> `RB`
+goes outside; in cold or rain the tolerant expert stays outside more and the sensitive
+expert less than ours.
 
 ## What's in campus.json
 
