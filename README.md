@@ -30,6 +30,7 @@ campus_router/
   weather.py           Open-Meteo: current and historical weather
   route_map.py         draw the route over campus_map.png (matplotlib)
 main.py                command line that ties it together
+run_experiments.py     run the proposal's cases and save results and figures
 tools/make_graph.py    click on the map to edit campus.json (this one is finished)
 tests/test_search.py   tests to write (see "Testing and validation")
 ```
@@ -100,6 +101,30 @@ The first group uses a tiny made-up graph, so the right answer is known by hand.
 What we expect: in mild weather routes match the distance-only ones; in cold or rain, users
 who prefer shelter switch to tunnels for small detours (the first three pairs); with
 `--no-stairs`, `PA` -> `RB` goes outside.
+
+### Run the experiments
+
+```powershell
+python run_experiments.py
+```
+
+Uses made-up mild, cold, and rainy weather. No internet is needed.
+Runs five trips in each weather, then changes one preference or stair rule at a time.
+Costs are calculated during search, just like `main.py`.
+
+Files go in `output/experiments/`:
+
+- `results.csv`: distances, staircases, costs, settings, and nodes processed.
+- `results_table.png` and `.pdf`: the 15 weather cases in a table for the report.
+- `route_example.png` and `.pdf`: Mackenzie to Nideyinan in mild versus cold weather.
+- `route_mild.png` and `route_cold.png`: maps drawn by `route_map.draw_route()`.
+- `directions.txt` and `checks.txt`: directions and the basic check results.
+
+`distance_change_from_default_m` compares a setting with Default in the same case.
+`extra_distance_vs_shortest_m` compares it with the distance-only route.
+Positive means more walking. Negative means less walking.
+Check the example routes against both source maps and the written directions by eye.
+`output/` is already ignored by Git.
 
 ## What's in campus.json
 

@@ -88,6 +88,7 @@ Record any further AI use here (date, what it was used for, what was kept).
 
 | Date | Who | What AI was used for | What we kept or changed |
 |---|---|---|---|
+| 2026-12-06 | Yordan | Helped me draft run_experiments.py. | Used the team's search and cost code. The test weather is made up. |
 | 2026-11-29 | Yordan | Worked with an AI coding agent on `search.py` in small stages. Helped with drafting the functions. Helped with codebase explanation, contracts and review it. | Reviewed, revised after each stage. |
 | 2026-11-20 to 2026-11-24 | Aiden | **Planning:** splitting the remaining work between the three of us, a timeline, and explaining what each file does and how the Mamdani steps fit together (including defuzzification, checked against the L12 notes). | Used the split and timeline as a guide. |
 | 2026-11-22 to 2026-11-24 | Aiden | **Finding and fixing bugs** in our `weather.py` and `fuzzy.py` code. `weather.py`: wrong Open-Meteo parameter (`current_weather` instead of `current`), wrong response keys, an undefined variable, precipitation units (the live value covers 15 min, the archive's covers 1 h). AI also moved the shared request code into two helpers (`_fetch`, `_weather_dict`) and turned HTTP errors into `ValueError`. `fuzzy.py` `penalty()`: wrong term names when fuzzifying, missing edge/stairs memberships, sampling `y` over integers instead of 1.00–3.00, indexing generators, and an empty `max()`. | Kept the fixes. Checked them against the live API and the expected values. |
