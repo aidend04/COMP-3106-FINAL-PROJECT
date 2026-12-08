@@ -136,6 +136,17 @@ def main(argv=None):
                         help="whose fuzzy rules to use (default: baseline, our rules)")
     args = parser.parse_args(argv)
 
+    # Check the building codes before fetching the weather, so a typo fails straight away.
+    # Codes are case-insensitive. Junction ids (J...) are in the graph but aren't buildings.
+    graph = load_graph()
+    buildings = sorted(node for node in graph if not node.startswith("J"))
+    args.start = args.start.upper()
+    args.goal = args.goal.upper()
+    for code in (args.start, args.goal):
+        if code not in buildings:
+            print(f"Unknown building code: {code}. Choose from: {', '.join(buildings)}")
+            return 1
+
     # Weather: past weather if --date and --hour are given, otherwise current weather.
     if (args.date is None) != (args.hour is None):  # exactly one given
         parser.error("--date and --hour must be used together")
@@ -144,7 +155,13 @@ def main(argv=None):
     else:  # both given
         w = weather.historical_weather(args.date.isoformat(), args.hour)
 
-    graph = load_graph()
+    # Show the weather being used, so it's clear why the route goes inside or out.
+    when = "now" if args.date is None else f"{args.date.isoformat()} {args.hour:02d}:00"
+    print(
+        f"Weather ({when}): {w['temperature']:.1f} C, feels like {w['wind_chill']:.1f} C, "
+        f"wind {w['wind_speed']:.0f} km/h, {w['precipitation']:.1f} mm/h"
+    )
+
     if args.accessible:
         graph = without_stairs(graph)
 

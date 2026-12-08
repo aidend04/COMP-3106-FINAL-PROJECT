@@ -81,7 +81,8 @@ What the functions agree on, so they fit together:
 | `fuzzy.penalty(edge, weather, prefs, rules=RULES)` | multiplier >= 1. Edge weight = `length * penalty`. `rules` defaults to our `RULES` |
 | `experts.EXPERTS` | `{"baseline": fuzzy.RULES, "tolerant": [...], "sensitive": [...]}`: rule lists to pass as `rules` |
 | `weather.current_weather()` / `historical_weather(date, hour)` | `{"temperature", "wind_chill", "wind_speed", "precipitation"}` |
-| `route_map.draw_route(G, path, out_file)` | shows the route over the map; saves it if `out_file` is given |
+| `route_map.draw_route(G, path, out_file)` | shows the route over the map (green outdoor, orange tunnel, purple stairs); saves it if `out_file` is given |
+| `route_map.draw_graph(G, out_file)` | draws and saves the whole graph over the map, coloured the same way |
 | `main.directions(G, path)` | list of strings, one per step. Merge consecutive edges of the same kind, and start a new step at each building and each run of stairs |
 
 ## Experts
@@ -147,26 +148,54 @@ expert less than ours.
 ### Run the experiments
 
 ```powershell
-python run_experiments.py
+python run_experiments.py                  # made-up weather, no internet needed
+python run_experiments.py --real-weather   # real hours from the Open-Meteo archive
 ```
 
-Uses made-up mild, cold, and rainy weather. No internet is needed.
-Runs five trips in each weather, then changes one preference or stair rule at a time.
-Costs are calculated during search, just like `main.py`.
+Runs five trips (ML-NI, NI-RB, TB-ML, PA-RB, ME-NN) in mild, cold and rainy weather
+(15 cases), then changes one setting at a time from Default: indoor preference (0 or 10),
+weather tolerance (0 or 10), stair avoidance 10, and no stairs. Costs are calculated during
+search, just like `main.py`. The made-up weather is 20 C dry, -15 C with 20 km/h wind, and
+10 C with 5 mm/h of rain. The real hours are 2025-09-02 10:00 (21.9 C, dry), 2025-02-01 9:00
+(-19.1 C) and 2025-09-22 9:00 (17.2 C, 6.8 mm/h). It also runs the same 15 cases once per
+expert (baseline, tolerant, sensitive) with the Default preferences.
 
-Files go in `output/experiments/`:
+Files go in `output/experiments/` (or `output/experiments/real_weather/` with
+`--real-weather`, so the two runs don't overwrite each other):
 
-- `results.csv`: distances, staircases, costs, settings, and nodes processed.
+- `results.csv`: distances, staircases, costs, settings, and nodes processed for every run.
 - `results_table.png` and `.pdf`: the 15 weather cases in a table for the report.
+- `preference_table.csv`: the one-setting-at-a-time results in cold weather (outdoor metres
+  for the indoor and tolerance settings, staircases for the stair settings).
+- `experts_results.csv`: every expert run (5 trips x 3 weathers x 3 experts = 45 rows).
+- `experts_table.csv`: one row per weather and expert, with total outdoor metres, total added
+  distance and trips changed over the five trips.
 - `route_example.png` and `.pdf`: Mackenzie to Nideyinan in mild versus cold weather.
-- `route_mild.png` and `route_cold.png`: maps drawn by `route_map.draw_route()`.
-- `directions.txt` and `checks.txt`: directions and the basic check results.
+- `route_mild.png` and `route_cold.png`: the two maps in that figure.
+- `route_<start>_<goal>_cold.png` and `directions_cold.txt`: every trip's Default route in
+  cold weather, for checking by eye against `data/campus_map.png` and `data/tunnel_map.png`.
+- `directions.txt` and `checks.txt`: the example's directions and the check results (A* =
+  Dijkstra, no-stairs routes have 0 staircases, penalty >= 1 over a grid of all inputs,
+  worse weather raises the outdoor penalty, no route is reported when a building is cut off,
+  how often the experts agree, and whether outdoor metres go tolerant >= baseline >= sensitive).
 
 `distance_change_from_default_m` compares a setting with Default in the same case.
 `extra_distance_vs_shortest_m` compares it with the distance-only route.
 Positive means more walking. Negative means less walking.
-Check the example routes against both source maps and the written directions by eye.
 `output/` is already ignored by Git.
+
+### Make the other report figures
+
+```powershell
+python make_figures.py
+```
+
+Saves to `output/figures/`:
+
+- `campus_graph.png`: the whole graph on the map (outdoor, tunnel and stair edges, and the
+  18 buildings).
+- `membership_functions.png` and `.pdf`: the triangles for wind chill, precipitation, the
+  preferences and the penalty.
 
 ## What's in campus.json
 
