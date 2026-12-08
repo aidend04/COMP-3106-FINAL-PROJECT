@@ -11,7 +11,7 @@ explain all of it.
 | Tool | Claude Code (Anthropic), in the VS Code extension |
 | Model | Claude Opus 5.5 (`claude-opus-5-5`) |
 | Used by | Aiden (GitHub: aidend04) |
-| Dates | 2026-11-08 (two sessions), 2026-11-20 to 2026-12-06 |
+| Dates | 2026-11-08 (two sessions), 2026-11-20 to 2026-12-07 |
 
 Citation:
 > Anthropic. (2026). *Claude* (Opus 5.5) [Large language model], used through Claude Code.
@@ -97,4 +97,5 @@ Record any further AI use here (date, what it was used for, what was kept).
 | 2026-11-26 | Aiden | **`graph.py`:** step-by-step TODO comments to guide writing `distance_m`, `load_graph` and `without_stairs`, with check values from `campus.json`. After we wrote the functions, AI reviewed them and found one bug (`load_graph` didn't convert `path` to a `Path`, so a string path crashed); it also helped add explanatory comments. | Kept the comments and made the fix. Checked node/edge counts, distances, `without_stairs` and the `ValueError` against `campus.json`. |
 |2026-11-30|Berdlens|AI was used for `route_map.py` asked for help with bugs and reviewing code and asked for a code snippet that changes the color of the drawn line|Wrote `draw_route` myself adapted and kept the colored-segment loop and the start/end annotations|
 | 2026-11-30 to 2026-12-01 | Berdlens | `main.py`: help with bugs and review. `directions()` and `sentence()` were written by Claude (including the per-step distances), then tested. | Wrote `main` and the weight function myself; used Claude's `directions()` and `sentence()` with my edits|
-| 2026-12-02 to 2026-12-06 | Aiden | **Experts comparison** worked with AI to come up with a plan for how to address experts but keep things in reasonable scope, it helped me formulate the rules for the experts | Kept the rules
+| 2026-12-02 to 2026-12-06 | Aiden | **Experts comparison** worked with AI to come up with a plan for how to address experts but keep things in reasonable scope, it helped me formulate the rules for the experts | Kept the rules |
+| 2026-12-07 | Aiden | **`main.py` input checks and weather line:** explained what to change, set up a TODO for printing the weather, and fixed bugs in my building-code check (the graph was used before it was loaded, codes were uppercased after the check, and junction ids like `J12` were accepted). Tidied my weather print into one `print()` under the 100-character line limit. | Wrote the building-code check and the weather print myself; kept the AI's fixes. Chose to leave weather errors as tracebacks. |
