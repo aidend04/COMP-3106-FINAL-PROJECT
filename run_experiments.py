@@ -12,6 +12,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 from campus_router import fuzzy
+from campus_router.experts import EXPERTS
 from campus_router.graph import load_graph, without_stairs
 from campus_router.route_map import draw_route
 from campus_router.search import a_star, dijkstra, summarize
@@ -59,12 +60,15 @@ def route_totals(graph, path):
     return summarize(graph, path)
 
 
-def run_case(graph, start_node, goal_node, weather_conditions, preferences):
-    """Compare three searches with the same map and fixed settings."""
+def run_case(graph, start_node, goal_node, weather_conditions, preferences, rules=fuzzy.RULES):
+    """Compare three searches with the same map and fixed settings.
+
+    rules picks the expert; the default is our own rule list (the baseline expert).
+    """
     # Like main.py, calculate each cost when the search asks for it.
     def weather_weight(current_node, next_node, edge_attributes):
-        """Use the weather and preferences for this case."""
-        multiplier = fuzzy.penalty(edge_attributes, weather_conditions, preferences)
+        """Use the weather, preferences and rules for this case."""
+        multiplier = fuzzy.penalty(edge_attributes, weather_conditions, preferences, rules=rules)
         return edge_attributes["length"] * multiplier
 
     distance_path, distance_cost, distance_nodes = a_star(
@@ -101,6 +105,31 @@ def run_case(graph, start_node, goal_node, weather_conditions, preferences):
         "path": " -> ".join(path) if path is not None else "",
     }
     return result, distance_path, path
+
+
+def run_experts(graph, weather_cases):
+    """Run every trip in every weather once per expert, with the Default preferences.
+
+    5 trips x 3 weathers x 3 experts = 45 results. Only the rule list changes between experts.
+    """
+    results = []
+    for start_node, goal_node in ROUTE_PAIRS:
+        for weather_name, temperature, wind_speed, rain in weather_cases:
+            weather_conditions = {
+                "temperature": temperature, "wind_speed": wind_speed,
+                "wind_chill": wind_chill(temperature, wind_speed), "precipitation": rain,
+            }
+            for expert_name, rules in EXPERTS.items():
+                result, _, _ = run_case(graph, start_node, goal_node, weather_conditions,
+                                        fuzzy.DEFAULT_PREFS, rules)
+                result.update({
+                    "start": start_node,
+                    "goal": goal_node,
+                    "weather": weather_name,
+                    "expert": expert_name,
+                })
+                results.append(result)
+    return results
 
 
 def save_results_table(results, folder, weather_source):
@@ -207,6 +236,55 @@ def save_preference_table(results, folder):
         writer.writerows(rows)
 
 
+def save_expert_table(expert_results, folder):
+    """Save one row per weather and expert, totalled over the 5 trips, as a CSV.
+
+    Returns how many of the 15 (trip, weather) cases all three experts chose the same route.
+    """
+    # Both weather modes use the names Mild, Cold and Rainy, in that order.
+    weather_names = [name for name, _, _, _ in WEATHER_CASES]
+    rows = []
+    for weather_name in weather_names:
+        for expert_name in EXPERTS:
+            total_outdoor_m = 0
+            total_extra_distance = 0
+            route_changed_count = 0
+            for result in expert_results:
+                if result["weather"] == weather_name and result["expert"] == expert_name:
+                    if result["outdoor_m"] is not None:
+                        total_outdoor_m += result["outdoor_m"]
+                    if result["extra_distance_vs_shortest_m"] is not None:
+                        total_extra_distance += result["extra_distance_vs_shortest_m"]
+                    if result["route_changed"]:
+                        route_changed_count += 1
+            rows.append([
+                weather_name,
+                expert_name,
+                f"{total_outdoor_m:.1f}",
+                f"{total_extra_distance:.1f}",
+                route_changed_count,
+            ])
+
+    header = ["Weather", "Expert", "Total outdoor m", "Total added distance m", "Trips changed"]
+    with (folder / "experts_table.csv").open("w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+    # The experts agree on a case when all three paths are the same (a set of them has size 1).
+    agree_count = 0
+    for weather_name in weather_names:
+        for start_node, goal_node in ROUTE_PAIRS:
+            paths = []
+            for result in expert_results:
+                if (result["weather"] == weather_name and result["start"] == start_node
+                        and result["goal"] == goal_node):
+                    paths.append(result["path"])
+            if len(set(paths)) == 1:
+                agree_count += 1
+    return agree_count
+
+
 def save_route_example(graph, mild_path, cold_path, weather_cases, folder, weather_source):
     """Use the team's map drawing, then put the two saved maps side by side."""
     # Labels come from the weather actually used: weather_cases[0] is Mild, [1] is Cold.
@@ -271,7 +349,8 @@ TEST_EDGES = [
 ]
 
 
-def save_checks(graph, results, weather_cases, folder, weather_source):
+def save_checks(graph, results, weather_cases, folder, weather_source,
+                expert_results, experts_agree):
     """Record the proposal's basic checks without adding a test framework."""
     matching_costs = 0
     stair_free_routes = 0
@@ -327,6 +406,18 @@ def save_checks(graph, results, weather_cases, folder, weather_source):
         outdoor_penalties[1] > outdoor_penalties[0]
         and outdoor_penalties[2] > outdoor_penalties[0]
     )
+    # A more tolerant expert should never send you less outside than a more sensitive one.
+    # Group outdoor metres by case: outdoor_by_case[("ML", "NI", "Cold")]["baseline"].
+    outdoor_by_case = {}
+    for result in expert_results:
+        case = (result["start"], result["goal"], result["weather"])
+        outdoor_by_case.setdefault(case, {})[result["expert"]] = result["outdoor_m"]
+    experts_in_order = 0
+    for outdoor in outdoor_by_case.values():
+        if None in outdoor.values():
+            continue
+        if outdoor["tolerant"] >= outdoor["baseline"] >= outdoor["sensitive"]:
+            experts_in_order += 1
     checks = [
         f"Weather inputs: {weather_source}. Route results come from the team's code.",
         f"A* and Dijkstra costs agree: {matching_costs}/{len(results)} settings.",
@@ -340,6 +431,9 @@ def save_checks(graph, results, weather_cases, folder, weather_source):
         f"{outdoor_penalties[1]:.3f}, {outdoor_penalties[2]:.3f}.",
         f"Both searches report no route in the made-up closure: {no_route_reported}.",
         "Closure check removes all Nicol connections on a copy of the no-stairs graph.",
+        f"Experts choose the same route: {experts_agree}/15 cases.",
+        "Outdoor metres in the expected order (tolerant >= baseline >= sensitive): "
+        f"{experts_in_order}/15 cases.",
         "Manual check: compare each route_<start>_<goal>_cold.png with data/campus_map.png, "
         "data/tunnel_map.png and directions_cold.txt.",
         "Stair preference is a penalty. It does not guarantee fewer staircases on every trip.",
@@ -461,7 +555,15 @@ def main():
         writer.writerows(results)
     save_results_table(results, folder, weather_source)
     save_preference_table(results, folder)
-    save_checks(graph, results, weather_cases, folder, weather_source)
+    # Compare the three experts on the same trips and weather, with the Default preferences.
+    expert_results = run_experts(graph, weather_cases)
+    experts_agree = save_expert_table(expert_results, folder)
+    with (folder / "experts_results.csv").open("w", newline="", encoding="utf-8") as output_file:
+        writer = csv.DictWriter(output_file, fieldnames=expert_results[0].keys())
+        writer.writeheader()
+        writer.writerows(expert_results)
+    save_checks(graph, results, weather_cases, folder, weather_source,
+                expert_results, experts_agree)
     print(f"\nSaved results and figures in {folder}")
 
 

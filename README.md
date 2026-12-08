@@ -156,7 +156,8 @@ Runs five trips (ML-NI, NI-RB, TB-ML, PA-RB, ME-NN) in mild, cold and rainy weat
 weather tolerance (0 or 10), stair avoidance 10, and no stairs. Costs are calculated during
 search, just like `main.py`. The made-up weather is 20 C dry, -15 C with 20 km/h wind, and
 10 C with 5 mm/h of rain. The real hours are 2025-09-02 10:00 (21.9 C, dry), 2025-02-01 9:00
-(-19.1 C) and 2025-09-22 9:00 (17.2 C, 6.8 mm/h).
+(-19.1 C) and 2025-09-22 9:00 (17.2 C, 6.8 mm/h). It also runs the same 15 cases once per
+expert (baseline, tolerant, sensitive) with the Default preferences.
 
 Files go in `output/experiments/` (or `output/experiments/real_weather/` with
 `--real-weather`, so the two runs don't overwrite each other):
@@ -165,13 +166,17 @@ Files go in `output/experiments/` (or `output/experiments/real_weather/` with
 - `results_table.png` and `.pdf`: the 15 weather cases in a table for the report.
 - `preference_table.csv`: the one-setting-at-a-time results in cold weather (outdoor metres
   for the indoor and tolerance settings, staircases for the stair settings).
+- `experts_results.csv`: every expert run (5 trips x 3 weathers x 3 experts = 45 rows).
+- `experts_table.csv`: one row per weather and expert, with total outdoor metres, total added
+  distance and trips changed over the five trips.
 - `route_example.png` and `.pdf`: Mackenzie to Nideyinan in mild versus cold weather.
 - `route_mild.png` and `route_cold.png`: the two maps in that figure.
 - `route_<start>_<goal>_cold.png` and `directions_cold.txt`: every trip's Default route in
   cold weather, for checking by eye against `data/campus_map.png` and `data/tunnel_map.png`.
 - `directions.txt` and `checks.txt`: the example's directions and the check results (A* =
   Dijkstra, no-stairs routes have 0 staircases, penalty >= 1 over a grid of all inputs,
-  worse weather raises the outdoor penalty, no route is reported when a building is cut off).
+  worse weather raises the outdoor penalty, no route is reported when a building is cut off,
+  how often the experts agree, and whether outdoor metres go tolerant >= baseline >= sensitive).
 
 `distance_change_from_default_m` compares a setting with Default in the same case.
 `extra_distance_vs_shortest_m` compares it with the distance-only route.
