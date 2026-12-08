@@ -81,7 +81,8 @@ What the functions agree on, so they fit together:
 | `fuzzy.penalty(edge, weather, prefs, rules=RULES)` | multiplier >= 1. Edge weight = `length * penalty`. `rules` defaults to our `RULES` |
 | `experts.EXPERTS` | `{"baseline": fuzzy.RULES, "tolerant": [...], "sensitive": [...]}`: rule lists to pass as `rules` |
 | `weather.current_weather()` / `historical_weather(date, hour)` | `{"temperature", "wind_chill", "wind_speed", "precipitation"}` |
-| `route_map.draw_route(G, path, out_file)` | shows the route over the map; saves it if `out_file` is given |
+| `route_map.draw_route(G, path, out_file)` | shows the route over the map (green outdoor, orange tunnel, purple stairs); saves it if `out_file` is given |
+| `route_map.draw_graph(G, out_file)` | draws and saves the whole graph over the map, coloured the same way |
 | `main.directions(G, path)` | list of strings, one per step. Merge consecutive edges of the same kind, and start a new step at each building and each run of stairs |
 
 ## Experts
@@ -182,6 +183,19 @@ Files go in `output/experiments/` (or `output/experiments/real_weather/` with
 `extra_distance_vs_shortest_m` compares it with the distance-only route.
 Positive means more walking. Negative means less walking.
 `output/` is already ignored by Git.
+
+### Make the other report figures
+
+```powershell
+python make_figures.py
+```
+
+Saves to `output/figures/`:
+
+- `campus_graph.png`: the whole graph on the map (outdoor, tunnel and stair edges, and the
+  18 buildings).
+- `membership_functions.png` and `.pdf`: the triangles for wind chill, precipitation, the
+  preferences and the penalty.
 
 ## What's in campus.json
 
