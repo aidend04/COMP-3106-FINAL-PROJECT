@@ -1,0 +1,6 @@
+$ python main.py NN AT
+(recorded 2026-12-08 23:16)
+
+Weather (now): 0.3 C, feels like 0.3 C, wind 3 km/h, 0.0 mm/h
+1. take the tunnel from University Centre (Nideyinan) to Azrieli Theatre (55 m)
+Total (baseline rules): 55 m (0 m outdoors), 0 staircase(s)

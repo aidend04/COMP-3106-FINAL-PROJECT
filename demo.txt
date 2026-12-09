@@ -1,0 +1,21 @@
+#Berdlens
+
+1. python main.py RB TB
+2. python main.py NN AT
+3. python main.py AA LA --date 2025-09-02 --hour 10
+
+
+#Aiden
+
+1. python main.py ME NN --date 2025-09-02 --hour 10
+2. python main.py ME NN --date 2025-02-01 --hour 9 --compare
+
+# Mas
+
+1. python main.py ME NN --date 2025-02-01 --hour 9 --accessible
+2. python main.py ME NN --date 2025-09-02 --hour 10 --indoor-preference 10
+
+#Berdlens
+
+1. python main.py ME NN --date 2025-02-01 --hour 9 --indoor-preference 0 --weather-tolerance 10
+2. python main.py ME NN --date 2025-02-01 --hour 9 --stair-avoidance 10

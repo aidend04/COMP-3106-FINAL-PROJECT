@@ -1,0 +1,6 @@
+$ python main.py RB TB
+(recorded 2026-12-08 23:16)
+
+Weather (now): 0.3 C, feels like 0.3 C, wind 3 km/h, 0.0 mm/h
+1. walk outside from Richcraft Hall to Tory Building (193 m)
+Total (baseline rules): 193 m (193 m outdoors), 0 staircase(s)

@@ -1,0 +1,6 @@
+$ python main.py ME NN --date 2025-09-02 --hour 10
+(recorded 2026-12-08 23:16)
+
+Weather (2025-09-02 10:00): 21.9 C, feels like 21.9 C, wind 4 km/h, 0.0 mm/h
+1. walk outside from Mackenzie Building to University Centre (Nideyinan) (162 m)
+Total (baseline rules): 162 m (162 m outdoors), 0 staircase(s)

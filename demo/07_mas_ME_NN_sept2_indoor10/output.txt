@@ -1,0 +1,8 @@
+$ python main.py ME NN --date 2025-09-02 --hour 10 --indoor-preference 10
+(recorded 2026-12-08 23:16)
+
+Weather (2025-09-02 10:00): 21.9 C, feels like 21.9 C, wind 4 km/h, 0.0 mm/h
+1. take the stairs from Mackenzie Building to the end of the stairs (56 m)
+2. take tunnel A from Tunnel A junction (Canal / Mackenzie) to Architecture Building (22 m)
+3. take tunnel A from Architecture Building to University Centre (Nideyinan) (93 m)
+Total (baseline rules): 172 m (0 m outdoors), 1 staircase(s)
